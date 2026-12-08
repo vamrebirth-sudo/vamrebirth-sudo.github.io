@@ -37,9 +37,9 @@
 <p><a id="open" class="btn" href="#">在餓選E打開</a></p>
 <p id="installed" class="meta" hidden>已經安裝<strong class="brand">餓選E</strong>？點上面的按鈕就能把店家收進口袋。</p>
 <div id="download" class="card" hidden>
-  <strong>還沒有<strong class="brand">餓選E</strong>？</strong>
-  <p class="meta">下載<strong class="brand">餓選E</strong> 後，回到原本的訊息再點一次這個連結，就能把這些店收進口袋。</p>
-  <p><a class="btn ghost" href="https://apps.apple.com/tw/app/id6838983810?pt=127466472&amp;ct=github_pages&amp;mt=8">下載餓選E</a></p>
+  <strong id="download-title">還沒有<strong class="brand">餓選E</strong>？</strong>
+  <p id="download-desc" class="meta">下載<strong class="brand">餓選E</strong> 後，回到原本的訊息再點一次這個連結，就能把這些店收進口袋。</p>
+  <p><a id="download-btn" class="btn ghost" href="https://eatmatch-tw.pages.dev/go/eatmatch?utm_source=share_card&amp;utm_campaign=legacy_gh">下載餓選E</a></p>
 </div>
 
 <footer><a href="../">餓選E 支援首頁</a> · <a href="../privacy.html">隱私權政策</a><br>
@@ -134,11 +134,43 @@
   });
   // 只轉成 URL-safe 字元，組出固定 scheme 的網址，不帶入任何其他輸入。
   // 前綴只會是 EM1: 或 EM2:（decode 已檢查），其餘只留 URL-safe 字元。
+  var ANDROID_PACKAGE = ''; // Google Play 上架後填入 'com.eatmatch.eat_match' 即自動啟用 Android intent:// 喚起
+  var SMART_LINK_URL = 'https://eatmatch-tw.pages.dev/go/eatmatch?utm_source=share_card&utm_campaign=legacy_gh';
+  var isAndroid = /Android/i.test(navigator.userAgent);
   var safe = code.slice(0, 4) + code.slice(4).replace(/[^A-Za-z0-9\-_+\/=]/g, '');
-  var appUrl = 'eatmatch://i?c=' + encodeURIComponent(safe);
-  document.getElementById('open').href = appUrl;
-  document.getElementById('installed').hidden = false;
-  document.getElementById('download').hidden = false;
+  var encodedCode = encodeURIComponent(safe);
+  var openBtn = document.getElementById('open');
+  var installedHint = document.getElementById('installed');
+  var downloadCard = document.getElementById('download');
+
+  if (isAndroid && !ANDROID_PACKAGE) {
+    // Android 尚未上架前隱藏無效的打開按鈕，改引導至預約／封測通知
+    openBtn.hidden = true;
+    installedHint.hidden = true;
+    var dlTitle = document.getElementById('download-title');
+    var dlDesc = document.getElementById('download-desc');
+    var dlBtn = document.getElementById('download-btn');
+    if (dlTitle) dlTitle.textContent = 'Android 版正在籌備上架！';
+    if (dlDesc) dlDesc.textContent = '目前先幫你顯示朋友分享的店家清單。歡迎登記 Gmail，搶先加入 Google Play 封閉測試或接收上架通知。';
+    if (dlBtn) {
+      dlBtn.textContent = '搶先預約 Android 版';
+      dlBtn.className = 'btn';
+    }
+    downloadCard.hidden = false;
+  } else if (isAndroid && ANDROID_PACKAGE) {
+    // Android 已上架：使用 intent://，已安裝直接開啟 App，未安裝自動退回 Smart Link → Google Play
+    openBtn.href =
+      'intent://i?c=' + encodedCode +
+      '#Intent;scheme=eatmatch;package=' + encodeURIComponent(ANDROID_PACKAGE) +
+      ';S.browser_fallback_url=' + encodeURIComponent(SMART_LINK_URL) + ';end';
+    installedHint.hidden = false;
+    downloadCard.hidden = false;
+  } else {
+    // iOS 與其他裝置：維持原本的 eatmatch:// 喚起連結
+    openBtn.href = 'eatmatch://i?c=' + encodedCode;
+    installedHint.hidden = false;
+    downloadCard.hidden = false;
+  }
   }
 
 })();
